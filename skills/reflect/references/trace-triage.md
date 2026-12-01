@@ -22,7 +22,7 @@ A parent agent usually sees only a subagent's final report, which is the subagen
 
 1. **A skill's own log.** plan-implement-verify writes `.piv/<change>/log.md`: the cap, the stall rule, and one block per round with the commit, the failing check, its first failing line, the review verdict and the outcome. For a capped or stalled loop, that log is the trace; read it top to bottom, then open the round where the outcome first went wrong.
 2. **The harness's transcript.** Each harness keeps a session on disk. Paths are from each vendor's docs as of December 2026; only the Claude Code entry has been tried here.
-   - **Claude Code:** the session lives under `~/.claude/projects/<project>/<session-id>/`, and each subagent's transcript is `subagents/agent-<agent-id>.jsonl` inside it.
+   - **Claude Code:** the session's transcript is `~/.claude/projects/<project>/<session-id>.jsonl`, and each subagent's is `<session-id>/subagents/agent-<agent-id>.jsonl` beside it.
    - **Codex (not yet tested):** rollouts are `~/.codex/sessions/<YYYY>/<MM>/<DD>/rollout-<timestamp>-<id>.jsonl`.
    - **GitHub Copilot CLI (not yet tested):** each session's full record is under `~/.copilot/session-state/` (or `$COPILOT_HOME/session-state/`), with log files under `~/.copilot/logs/`.
 3. **Only the report.** When neither exists, triage from the final report, set Confidence to low and Human check to yes, and say in the Run field that no trace was available. A report can name what failed; it rarely shows the first step that went wrong.
