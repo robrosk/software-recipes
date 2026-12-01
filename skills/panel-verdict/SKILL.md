@@ -28,6 +28,8 @@ Keep the run's files in `.panel/<id>/`: the packet, one brief per seat, the vote
 
 A calling skill hands over the question, the decision rule, the evidence, the model that wrote the thing being judged, and optionally a seat count. It gets the record back and acts on the verdict. An **unresolved** verdict, or an unanswered dissent on a call that changes code or the contract, goes to the user before the caller acts.
 
+A verdict on merging a PR, or on changing the signed contract, is advice for the user to act on, never the agent. A yes is input to the user's decision, not leave to merge or to change the contract, whoever called the panel.
+
 Read [references/evidence.md](references/evidence.md) when the user asks why the panel votes instead of debating, or wants to change the seat count or the tally rule.
 
 ## Output
