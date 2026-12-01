@@ -57,7 +57,7 @@ All three tools fall back to the Claude-style manifests in `.claude-plugin/`. Co
 
 The loop: `grill-the-plan` → `design-the-system` (a new system or cross-module change) or straight to `plan-the-change` (a small change) → build (by hand, or with `plan-implement-verify` for separate builder and checker roles) → `surgical-diff-review` → `break-it` → `garden` → `reflect`. Only `design-the-system` chooses design patterns; every later skill reuses its Patterns table. When `plan-the-change` departs from the design doc, the same PR updates the doc; a change to the signed contract needs your go-ahead and a concrete reason first.
 
-For a large system, `orchestrate-prs` replaces the middle: `design-the-system` (required: it saves the design doc with the architecture and system-level behavior contract) → `orchestrate-prs` (waves of subagent PRs, each gated by `surgical-diff-review`, with a `garden` pass offered after each wave) → `break-it` → `reflect`.
+For a large system, `orchestrate-prs` replaces the middle: `design-the-system` (required: it saves the design doc with the architecture and system-level behavior contract) → `orchestrate-prs` (waves of subagent PRs, each built through `plan-implement-verify` with a cap of 2 rounds and gated by `surgical-diff-review`, with a `garden` pass offered after each wave) → `break-it` → `reflect`.
 
 ## How the repo works
 

@@ -19,7 +19,7 @@ Read this in step 4 to write the implementer brief and in step 5 to write the ve
 <the frozen plan from .piv/<change>/plan.md, pasted in full>
 
 ## Where you work
-Branch `<branch>` from `<base>`, in your own working copy at <path>.
+Branch `<branch>` from `<base>`, in the working copy at <path>.
 You may change: <files or globs the plan names>
 You must not change: <everything else that matters, by path>
 
@@ -94,7 +94,7 @@ Return only this:
 `.piv/<change>/log.md` starts with the budget and gets one block per round.
 
 ```
-Cap: 3 rounds. Stall: same check failing on the same first line twice, or an empty diff.
+Cap: 3 rounds. Stall: same check failing on the same first line twice, a finding repeated from the round before, or an empty diff.
 
 ## Round 1
 Implementer: done, commit <sha>
