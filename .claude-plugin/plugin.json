@@ -16,6 +16,7 @@
     "agents"
   ],
   "skills": [
+    "./skills/agent-eval-baseline",
     "./skills/break-it",
     "./skills/design-the-system",
     "./skills/garden",
