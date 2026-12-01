@@ -15,7 +15,7 @@ When design-the-system is running, its working file is already the checkpoint fo
 
 ## The working file
 
-- **Where.** When the work belongs to a design doc, `docs/design/<task>-working.md` next to it. Otherwise `.checkpoint/<task>-working.md`, with `.checkpoint/` added to `.git/info/exclude`, unless the user names a path. Commit it only when the next agent works from another machine or clone, and say so in the handoff.
+- **Where.** When the work belongs to a design doc, `docs/design/<task>-checkpoint.md` next to it. Otherwise `.checkpoint/<task>-checkpoint.md`, with `.checkpoint/` added to `.git/info/exclude`, unless the user names a path. The `-checkpoint.md` suffix keeps this file apart from design-the-system's `*-working.md` files, whose Decided lines are the user's answers. Commit it only when the next agent works from another machine or clone, and say so in the handoff; since `.checkpoint/` is excluded, committing means moving the file out of that folder or adding it with `git add -f`.
 - **Header.** One goal line written as a pass/fail check, and a **Files** list: the paths a reader needs, each with one line on why. Point at files; never paste their contents.
 - **Decided.** One line per settled fact, tagged with the step that settled it: `- [S3] Parser keeps quoted commas; test_parse_quoted passes`. A decision carries its reason. A ruled-out approach is a decision too: `- [S4] Ruled out regex parsing: fails on nested quotes`. A finished step is a decision with its evidence.
 - **Open.** Every step still to do, in order, so the first line is the next step. Then each open question and each deferred item, with its reason.
@@ -25,10 +25,10 @@ When design-the-system is running, its working file is already the checkpoint fo
 
 ## Steps
 
-1. **Start or resume.** When a `*-working.md` file for this task exists, read it first, tell the user in one line which step it reaches, and continue from the first Open item. Otherwise create it with the header, an empty Decided section, and the plan's steps in Open. Done when the file exists, its goal line is a pass/fail check, and its first Open line is the step you are about to take.
+1. **Start or resume.** When a `<task>-checkpoint.md` file for this task exists, read it and the files it names before anything else. Then, from the file alone, state the goal, the next step and what was ruled out, and ask the user about any gap the file leaves; fix the file with their answer. Tell the user in one line which step it reaches, and continue from the first Open item. Otherwise create it with the header, an empty Decided section, and the plan's steps in Open. Done when the file exists, its goal line is a pass/fail check, its first Open line is the step you are about to take, and on a resume the read-back is stated and every gap it found is answered in the file.
 2. **Write as you settle.** Each time a step finishes, a decision is made, an approach is ruled out, or the user answers a question, update the file before the next tool call that depends on it. Move a finished step from Open to Decided with its evidence. Done when nothing settled in this session lives only in the chat.
-3. **Compact the file.** When the context is getting long, the harness warns it will compact, or the file passes 100 lines, rewrite it. Keep decisions and their reasons, open bugs, the files in play and the latest result of each check; drop tool output, superseded lines and finished detail that no Open item needs. Done when every line is one the next reader needs, and the file is under 100 lines.
-4. **Hand off.** Give the next agent the working file's path and the paths in its Files list, never the transcript or a summary of it. Then ask it, before it does anything else, to state from the file alone the goal, the next step, and what was ruled out. Compare its answer with the file. Where it got one wrong or asked a question, fix that line and ask again. Done when the next agent states all three correctly with no question left.
+3. **Compact the file.** When the file passes 100 lines, rewrite it. Do the same when the context is getting long or, on a harness that warns, before it compacts. Keep decisions and their reasons, open bugs, the files in play and the latest result of each check; drop tool output, superseded lines and finished detail that no Open item needs. Done when every line is one the next reader needs, and the file is under 100 lines.
+4. **Hand off.** Give the next agent the working file's path and the paths in its Files list, never the transcript or a summary of it. When the next agent is a subagent you can still message, ask it, before it does anything else, to state from the file alone the goal, the next step, and what was ruled out. Compare its answer with the file. Where it got one wrong or asked a question, fix that line and ask again. When the next agent is a later session or the user's next run, nobody can answer now, so the read-back happens in its step 1; reread the file yourself as that reader before you stop. Done when the next agent has the paths, and either a subagent you can message stated all three correctly with no question left, or the handoff says the read-back is left to the resuming session.
 5. **Close.** When the goal check passes, move each decision that should outlive the run to its home: the design doc's Change log, an ADR in `docs/adr/`, or the pull request description. Then delete the working file, so no second copy drifts from the record. Done when the goal check passes, every lasting decision is in its home, and the working file is gone.
 
 Read [references/evidence.md](references/evidence.md) when the user asks why the handoff uses a file instead of the transcript, or wants to change the size limit.
@@ -40,6 +40,6 @@ At a handoff, post:
 ```
 Handoff: <task>
 Working file: <path>   Committed: yes | no
-Next agent's read-back: goal ok | next step ok | ruled out ok
+Next agent's read-back: goal ok | next step ok | ruled out ok, or "at resume" for a later session
 Fixed before handoff: <lines changed after the read-back>, or "none"
 ```
