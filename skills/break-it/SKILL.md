@@ -34,7 +34,7 @@ The contract is the yardstick for all four. A hunter's report names the contract
 ## Pass 3: triage
 
 7. **Merge the reports.** Group reports by root symptom: the same wrong outcome from the same action is one bug, even when hunters reached it by different paths. Keep every distinct repro path under the one entry and note which hunters found it. When unsure whether two reports are one bug, use the merge rules in [references/triage.md](references/triage.md). Done when every report maps to exactly one entry and no two entries describe the same wrong outcome.
-8. **Reproduce each bug yourself.** Follow each entry's steps from a fresh state on the hunting ground. Mark it **confirmed**, **flaky** (with the hit rate), **not reproduced** (with what you saw), or **not a bug** (the contract allows it; quote the line). Done when every entry has a status and its evidence.
+8. **Reproduce each bug yourself.** Follow each entry's steps from a fresh state on the hunting ground. Mark it **confirmed**, **flaky** (with the hit rate), **not reproduced** (with what you saw), or **not a bug** (the contract allows it; quote the line). When the repro is clear but you cannot tell whether the contract allows what it shows, because the contract line reads both ways, Call the Skill tool with "panel-verdict" with the question "Does this behavior break <contract line>?", the rule "Yes when the repro output shows behavior the line forbids", the repro steps, their output and the contract line as the evidence, and the model that wrote the code when you know it. Mark the entry confirmed on a yes and not a bug on a no, with the vote and any dissent in its evidence; an unresolved verdict or an unanswered dissent goes to the user in step 9 instead. Either way, flag the line as one that reads both ways, so step 9 and the report list it as a contract line the user may want to tighten. Never use the panel to decide whether a bug reproduces; the repro decides that. Done when every entry has a status and its evidence.
 9. **Rank and get the fix list.** Rank confirmed and flaky bugs with the rubric in [references/triage.md](references/triage.md). Show the user the ranked table and ask which to fix; "all confirmed" is the default answer. Done when the user has signed off the fix list.
 
 ## Pass 4: fix
@@ -69,7 +69,7 @@ Hunters: <10 personas | 10 models across <k> labs>, <minutes> each
 - #<n> <bug>: covered by PR <link>
 
 ## Not fixed
-- #<n> <bug>: <user left it off the list | flaky, <rate> | not reproduced: <what you saw> | not a bug: <contract line>>
+- #<n> <bug>: <user left it off the list | flaky, <rate> | not reproduced: <what you saw> | not a bug: <contract line>, and "reads both ways (panel <votes>)" when a vote decided it>
 
 ## Held up
 - <what hunters tried that behaved as the contract says, one line per area>

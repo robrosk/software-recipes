@@ -39,7 +39,7 @@ All three tools fall back to the Claude-style manifests in `.claude-plugin/`. Co
 
 **Model-invoked** (the agent reaches for these when the task fits)
 
-- **[panel-verdict](./skills/panel-verdict/SKILL.md)**: Settle a yes or no call (is this a bug, is this finding real, should this merge) with reviewers on different models voting alone on one frozen packet; the majority decides and every dissent stays on the record.
+- **[panel-verdict](./skills/panel-verdict/SKILL.md)**: Settle a yes or no call (is this a bug, is this finding real, should this merge) with reviewers on different models voting alone on one frozen packet; the majority decides and every dissent stays on the record. `break-it` and `garden` call it only for finds they are still unsure of after their own check.
 - **[plan-the-change](./skills/plan-the-change/SKILL.md)**: Plan one change before coding it: goal as a check, modules, the simplest version and vertical slices. Reuses the design doc's patterns and never picks its own.
 - **[checkpoint-handoff](./skills/checkpoint-handoff/SKILL.md)**: Keep a long run's state in a working file with Decided and Open sections, the shape design-the-system uses, so it survives compaction and a fresh agent can take over from the file alone.
 - **[surgical-diff-review](./skills/surgical-diff-review/SKILL.md)**: Check every changed line traces to the ask or plan; flag drift and missing verification.
