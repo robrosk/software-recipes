@@ -8,6 +8,7 @@ Read this the first time you write a working file. The shape matches design-the-
 # Working: csv-export
 
 Goal: `pytest tests/export` passes and `make check` is green on branch csv-export.
+Resumed 2026-12-02: goal is the export tests and make check green; next is S5 (missing keys); ruled out whole-file buffering and DictWriter. Gap: S5 does not say whether an empty cell or a null marker; added to Open.
 
 Files:
 - src/export/csv.py: the writer being built
@@ -22,9 +23,10 @@ Files:
 - [S4] User said: dates go out as ISO 8601, no time zone.
 
 ## Open
-- [S5] Handle rows with missing keys (write empty cell); test_missing_key fails today.
+- [S5] Handle rows with missing keys; test_missing_key fails today.
 - [S6] Run `make check` and fix lint.
 - Question: should an empty export still write the header row? Asked the user, no answer yet.
+- Question (resume gap): for a missing key, write an empty cell or a null marker? S5 waits on it.
 - Deferred: Excel-safe mode. User said not in this change.
 ```
 
