@@ -1,6 +1,6 @@
 # Routing lessons
 
-Read this in step 3 to place a lesson in an exact file and section.
+Read this in step 4 to place a lesson in an exact file and section.
 
 ## In this repo (software-recipes)
 
