@@ -17,4 +17,4 @@ Read this when the user asks why the loop works the way it does, or wants to cha
 ## Tuning
 
 - **Cap.** Three rounds fits most changes. Raise it only when each round has been fixing real findings; when the same finding comes back, raising the cap only spends more.
-- **Stall rule.** Matching on the first failing line catches a fix that moved nothing. When a check's output changes on every run (timestamps, random seeds), match on the test name instead and say so in the log.
+- **Stall rule.** Matching on the first failing line catches a fix that moved nothing. Matching a repeated finding catches a review loop that keeps raising the same point while every check passes, a round before the cap would. When a check's output changes on every run (timestamps, random seeds), match on the test name instead and say so in the log.
