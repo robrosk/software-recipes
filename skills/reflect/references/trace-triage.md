@@ -16,6 +16,17 @@ For each failed run, fill one row:
 | **Confidence** | High when the trace shows the wrong step plainly (a skipped check, an ignored instruction in the brief). Medium when it takes a reading of intent. Low when the trace is long, the agent never said why, or two agents share the blame. |
 | **Human check** | Yes on every low-confidence row. Automated attribution of the step is unreliable, so a person confirms the agent and step before any edit is routed from that row. |
 
+## Where the trace is
+
+A parent agent usually sees only a subagent's final report, which is the subagent's own story of the run. Read the steps from the trace instead. Look in this order:
+
+1. **A skill's own log.** plan-implement-verify writes `.piv/<change>/log.md`: the cap, the stall rule, and one block per round with the commit, the failing check, its first failing line, the review verdict and the outcome. For a capped or stalled loop, that log is the trace; read it top to bottom, then open the round where the outcome first went wrong.
+2. **The harness's transcript.** Each harness keeps a session on disk. Paths are from each vendor's docs as of December 2026; only the Claude Code entry has been tried here.
+   - **Claude Code:** the session lives under `~/.claude/projects/<project>/<session-id>/`, and each subagent's transcript is `subagents/agent-<agent-id>.jsonl` inside it.
+   - **Codex (not yet tested):** rollouts are `~/.codex/sessions/<YYYY>/<MM>/<DD>/rollout-<timestamp>-<id>.jsonl`.
+   - **GitHub Copilot CLI (not yet tested):** each session's full record is under `~/.copilot/session-state/` (or `$COPILOT_HOME/session-state/`), with log files under `~/.copilot/logs/`.
+3. **Only the report.** When neither exists, triage from the final report, set Confidence to low and Human check to yes, and say in the Run field that no trace was available. A report can name what failed; it rarely shows the first step that went wrong.
+
 ## Categories and modes
 
 From the MAST taxonomy of multi-agent failures (Cemri et al., "Why Do Multi-Agent LLM Systems Fail?", arXiv:2503.13657). The usual home is where step 4 starts looking; routing.md has the exact file.
