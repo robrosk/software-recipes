@@ -12,6 +12,8 @@ Record which sweepers raised each entry. That count is evidence for the report, 
 
 A find is a smell, a surface sign that usually points at a deeper problem and sometimes points at nothing. Before binning one, read the code it cites and the yardstick line it names. Drop it when either is missing, or when the code turns out to follow the yardstick after all; record the dropped ones in the Leave bin.
 
+Your own reading is the confirmation, and a sweeper count is never a vote. Only an entry you are still unsure of after that reading goes to panel-verdict (step 7). Its majority then settles that one entry, because no single reader could; it does not reopen an entry you have already confirmed or dropped, and it does not overrule garden's other rules, so a yes that needs a design decision is still a Question.
+
 ## Which side is wrong
 
 When code and docs disagree, decide for each entry which side to fix before binning it. Garden never rewrites code to match a doc it has not checked is right.
