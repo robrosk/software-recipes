@@ -1,0 +1,16 @@
+{
+  "should_trigger": [
+    "Build the rate limiter from this plan, have one agent write it and another check it",
+    "Run a plan, implement and verify loop on the CSV export feature",
+    "Here's the approved plan for the cache refactor, carry it through until the tests pass and the review is clean",
+    "Implement this work order and keep fixing until the verifier signs off"
+  ],
+  "should_not_trigger": [
+    "Plan how we add caching to the data loader",
+    "Review my diff before I commit",
+    "Fix the typo in README.md",
+    "Design the architecture for a new billing service",
+    "What does git rebase do?",
+    "Run the test suite"
+  ]
+}

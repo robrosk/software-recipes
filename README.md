@@ -42,6 +42,7 @@ All three tools fall back to the Claude-style manifests in `.claude-plugin/`. Co
 - **[panel-verdict](./skills/panel-verdict/SKILL.md)**: Settle a yes or no call (is this a bug, is this finding real, should this merge) with reviewers on different models voting alone on one frozen packet; the majority decides and every dissent stays on the record.
 - **[plan-the-change](./skills/plan-the-change/SKILL.md)**: Plan one change before coding it: goal as a check, modules, the simplest version and vertical slices. Reuses the design doc's patterns and never picks its own.
 - **[surgical-diff-review](./skills/surgical-diff-review/SKILL.md)**: Check every changed line traces to the ask or plan; flag drift and missing verification.
+- **[plan-implement-verify](./skills/plan-implement-verify/SKILL.md)**: Carry one change from an approved plan to green checks and a clean review: an implementer subagent builds, a verifier that did not write the code checks, and findings loop back until clean, a round cap, or a stall.
 
 **User-invoked** (only you can fire these, by typing `/name`)
 
@@ -51,8 +52,9 @@ All three tools fall back to the Claude-style manifests in `.claude-plugin/`. Co
 - **[break-it](./skills/break-it/SKILL.md)**: Pin down how the system must behave, send ten hunters, each with its own browser, at the running app, triage what they find, and fix each confirmed bug in its own PR.
 - **[garden](./skills/garden/SKILL.md)**: Several different models (across labs on Copilot, across Claude models on Claude Code) sweep the codebase for drift from its docs; each confirmed find gets its own fix PR right away, up to ten a run, explaining the cause and why the fix fits the design. Fixes the doc when the doc is stale, the code when it breaks the contract, and asks when the design itself is in question; a weed that comes back becomes a lint rule.
 - **[reflect](./skills/reflect/SKILL.md)**: Turn session lessons into proposed edits to skills, lint rules or notes.
+- **[agent-eval-baseline](./skills/agent-eval-baseline/SKILL.md)**: Before adopting a multi-agent workflow, run it beside a single agent at the same budget on real tasks, five or more runs each, and report pass^1, pass^k and cost with confidence intervals.
 
-The loop: `grill-the-plan` → `design-the-system` (a new system or cross-module change) or straight to `plan-the-change` (a small change) → build → `surgical-diff-review` → `break-it` → `garden` → `reflect`. Only `design-the-system` chooses design patterns; every later skill reuses its Patterns table. When `plan-the-change` departs from the design doc, the same PR updates the doc; a change to the signed contract needs your go-ahead and a concrete reason first.
+The loop: `grill-the-plan` → `design-the-system` (a new system or cross-module change) or straight to `plan-the-change` (a small change) → build (by hand, or with `plan-implement-verify` for separate builder and checker roles) → `surgical-diff-review` → `break-it` → `garden` → `reflect`. Only `design-the-system` chooses design patterns; every later skill reuses its Patterns table. When `plan-the-change` departs from the design doc, the same PR updates the doc; a change to the signed contract needs your go-ahead and a concrete reason first.
 
 For a large system, `orchestrate-prs` replaces the middle: `design-the-system` (required: it saves the design doc with the architecture and system-level behavior contract) → `orchestrate-prs` (waves of subagent PRs, each gated by `surgical-diff-review`, with a `garden` pass offered after each wave) → `break-it` → `reflect`.
 
