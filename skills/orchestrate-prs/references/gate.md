@@ -17,12 +17,12 @@ A PR passes when all six hold. Record the verdict and the fix rounds.
 
 ## Fix rounds
 
-The fix rounds run inside plan-implement-verify, which step 10 calls with a cap of 2. Its verifier runs checks 1, 3, 4, 5 and 6 each round (1, 3 and 6 as the extra checks step 10 names), and its findings go back to the implementer word for word. Its outcome tells you whether the code or the work order is wrong:
+The fix rounds run inside plan-implement-verify, which step 10 calls with a cap of 3: the first build plus two fix rounds. Its verifier runs checks 1, 3, 4, 5 and 6 each round (1, 3 and 6 as the extra checks step 10 names), and its findings go back to the implementer word for word. Its outcome tells you whether the code or the work order is wrong:
 
-- **Plan gap** (the order was wrong or silent, or the subagent made a reasonable guess the order allowed): fix the order, lint it, and call plan-implement-verify again on the same branch with the fixed order and the last findings. Log it under "Work order fixes" in the report.
+- **Plan gap** (the order was wrong or silent, or the subagent made a reasonable guess the order allowed): fix the order, lint it, and call plan-implement-verify again on the same branch with the fixed order and the last findings. That call gets a fresh cap of 3, because the order it builds is new; a second plan gap on the same PR goes to the user instead of a third call. Log it under "Work order fixes" in the report.
 - **Capped or stalled** (the order was clear and two rounds did not get the code there, or a round fixed nothing): stop, flag the PR to the user with the verifier's last findings, and leave it open.
 
-At most two fix rounds per PR. Never fix a subagent's PR by hand in a way the order would not have allowed; that hides the gap from the next run.
+At most two fix rounds per call, and at most two calls per PR. Never fix a subagent's PR by hand in a way the order would not have allowed; that hides the gap from the next run.
 
 ## After a wave merges (step 14)
 

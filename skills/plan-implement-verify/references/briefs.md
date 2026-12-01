@@ -37,6 +37,8 @@ formatting, import style, terms to use>
 3. From round 2 on, fix every finding above, and only those.
 4. Run `<check command>` and fix what it reports in the files you may change.
 5. Commit on `<branch>` with a message that says what changed.
+6. <Only when the caller asked for it:> push `<branch>` and open a pull
+   request against `<base>`. Otherwise stop after the commit.
 
 ## Never
 - Disable, skip or delete a test, or loosen a check, to get green.
@@ -50,6 +52,7 @@ plan gap instead of working around it.
 Return only this:
 - Status: done | stopped
 - Commit: <sha>
+- Pull request: <url>, or "none"
 - Slices: <each slice, verify check pass or fail>
 - Check: pass | fail, with the first failing line
 - Findings fixed: <each finding, fixed or not, with why>, or "none"
