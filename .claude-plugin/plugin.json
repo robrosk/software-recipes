@@ -21,6 +21,7 @@
     "./skills/garden",
     "./skills/grill-the-plan",
     "./skills/orchestrate-prs",
+    "./skills/panel-verdict",
     "./skills/plan-the-change",
     "./skills/reflect",
     "./skills/surgical-diff-review"

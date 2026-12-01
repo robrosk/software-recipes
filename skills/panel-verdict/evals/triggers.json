@@ -1,0 +1,15 @@
+{
+  "should_trigger": [
+    "Get three different models to vote on whether this bug report is a real contract violation",
+    "Is this garden finding real? I want independent opinions, not one agent's take",
+    "Have a panel decide whether this PR breaks INV-3, majority wins",
+    "Ask a few models separately whether we should merge this and record anyone who disagrees"
+  ],
+  "should_not_trigger": [
+    "Review my diff before I commit",
+    "Run the tests and tell me if they pass",
+    "Plan how we add caching to the data loader",
+    "Which design pattern should the event pipeline use?",
+    "Explain what a majority vote classifier is"
+  ]
+}
