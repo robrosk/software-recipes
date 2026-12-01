@@ -17,6 +17,7 @@
   ],
   "skills": [
     "./skills/break-it",
+    "./skills/checkpoint-handoff",
     "./skills/design-the-system",
     "./skills/garden",
     "./skills/grill-the-plan",

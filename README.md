@@ -40,6 +40,7 @@ All three tools fall back to the Claude-style manifests in `.claude-plugin/`. Co
 **Model-invoked** (the agent reaches for these when the task fits)
 
 - **[plan-the-change](./skills/plan-the-change/SKILL.md)**: Plan one change before coding it: goal as a check, modules, the simplest version and vertical slices. Reuses the design doc's patterns and never picks its own.
+- **[checkpoint-handoff](./skills/checkpoint-handoff/SKILL.md)**: Keep a long run's state in a working file with Decided and Open sections, the shape design-the-system uses, so it survives compaction and a fresh agent can take over from the file alone.
 - **[surgical-diff-review](./skills/surgical-diff-review/SKILL.md)**: Check every changed line traces to the ask or plan; flag drift and missing verification.
 
 **User-invoked** (only you can fire these, by typing `/name`)

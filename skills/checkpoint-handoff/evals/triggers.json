@@ -1,0 +1,15 @@
+{
+  "should_trigger": [
+    "This run is getting long, checkpoint where we are so we don't lose it when the context compacts",
+    "Write a handoff so a fresh agent can pick up the migration tomorrow",
+    "I'm going to start a new session, save our progress notes first",
+    "Hand this half-finished refactor to a subagent without dumping the whole transcript on it"
+  ],
+  "should_not_trigger": [
+    "Summarize this README",
+    "Write the design doc for the billing service",
+    "Commit my changes with a good message",
+    "What is a checkpoint in PyTorch?",
+    "Review my diff before I commit"
+  ]
+}
