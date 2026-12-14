@@ -19,6 +19,7 @@
     "./skills/agent-eval-baseline",
     "./skills/break-it",
     "./skills/checkpoint-handoff",
+    "./skills/copilot-review",
     "./skills/design-the-system",
     "./skills/garden",
     "./skills/grill-the-plan",
