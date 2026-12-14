@@ -13,14 +13,19 @@ claude plugin marketplace add robrosk/software-recipes
 claude plugin install software-recipes@software-recipes
 ```
 
-**Codex** (not yet tested)
+**Codex** (tested with Codex CLI 0.177.4)
+
+If `codex plugin marketplace list` already shows `software-recipes`, skip the first command.
 
 ```bash
 codex plugin marketplace add robrosk/software-recipes
-codex
+codex plugin add software-recipes@software-recipes
+codex plugin list
 ```
 
-Inside Codex, type `/plugins`, open the `software-recipes` marketplace tab, install `software-recipes`, then start a new session so the skills load. `codex plugin marketplace list` shows whether the first step worked.
+Look for `installed, enabled` next to `software-recipes@software-recipes`. If it says `not installed`, the marketplace has downloaded but the plugin still needs the `codex plugin add` step.
+
+Start a new Codex session and type `$` to find skills such as `software-recipes:plan-the-change`.
 
 **GitHub Copilot CLI** (not yet tested)
 

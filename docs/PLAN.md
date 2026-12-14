@@ -91,6 +91,8 @@ Candidates:
 
 ## 6. Open risks (verify by hand)
 
-1. Codex and Copilot installs are **not yet tested**; neither CLI is available in the build environment. Claude Code install was tested when the plugin held its first skill: it loaded once, with no duplicates. On Nov 23 a Copilot install reported "Marketplace not found". Copilot's docs only show `install NAME@MARKETPLACE` working after `marketplace add` has registered the marketplace, so the README now lists the add, a `marketplace list` check, then the install. Copilot's documented `source` examples are subfolders such as `./plugins/<name>`; whether it accepts this repo's `"source": "./"` is unconfirmed. Codex's docs show `codex plugin marketplace add` and installing from the `/plugins` browser, not a one-line install command.
+Codex CLI 0.177.4 installed the plugin from a local marketplace with `codex plugin add software-recipes@software-recipes`. Codex reported all 13 skills enabled, each listed once.
+
+1. Copilot installation remains unverified. On Nov 23 a Copilot install reported "Marketplace not found". Copilot's docs only show `install NAME@MARKETPLACE` working after `marketplace add` has registered the marketplace, so the README now lists the add, a `marketplace list` check, then the install. Copilot's documented `source` examples are subfolders such as `./plugins/<name>`; whether it accepts this repo's `"source": "./"` is unconfirmed.
 2. `claude plugin validate . --strict` fails only on a missing icon. Add a square PNG at `.claude-plugin/icon.png` (512 to 2048 px) to pass strict mode.
 3. The Agent Plugins `extensions` key shape (`"com.openai"`) is from docs, not an install. Test before flipping `agent_plugins = true`.
