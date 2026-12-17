@@ -18,33 +18,55 @@ When a lab has no model on the list, that seat is **missing**: record it and run
 
 ## Write the agent files
 
-[../fleet/reviewer.agent.md](../fleet/reviewer.agent.md) is the one template for all five seats, so their briefs cannot drift apart. For each seated lab, copy it to `~/.copilot/agents/copilot-review-<lab>.agent.md` and replace:
+Two templates serve all five labs, so the briefs cannot drift apart: [../fleet/reviewer.agent.md](../fleet/reviewer.agent.md) for the sweep and [../fleet/voter.agent.md](../fleet/voter.agent.md) for the re-review vote. The voter has no findings format at all, so a vote round cannot turn into a sweep. For each seated lab, copy them to `~/.copilot/agents/copilot-review-<lab>.agent.md` and `~/.copilot/agents/copilot-review-vote-<lab>.agent.md` and replace in both:
 
 - `<lab>` with the lab's short name: `openai`, `anthropic`, `google`, `xai` or `microsoft`.
 - `<Lab>` with the lab's display name.
-- the whole `model:` value with the model you picked for that lab.
+- the whole `model:` value with the model you picked for that lab; a lab's seat and voter use the same model.
 
-User-level agents in `~/.copilot/agents/` keep the files out of the repo under review. When Copilot does not list them (check with `/agent`), write them to `.github/agents/` in the repo instead and add each file to `.git/info/exclude` so none is committed. Rewrite the files on every run: the best model per lab changes, and a stale `model:` line quietly seats an old model.
+User-level agents in `~/.copilot/agents/` keep the files out of the repo under review, so use them first. Only when Copilot does not list them (check with `/agent`), write them to `.github/agents/` in the repo instead, add each file to `.git/info/exclude` so none is committed, and delete them in step 8. Record every path you wrote in `run.json`. Rewrite the files on every run: the best model per lab changes, and a stale `model:` line quietly seats an old model.
 
-Done when `/agent` lists every seated `copilot-review-<lab>` agent and each file's `model:` line names a model on the current `/model` list.
+Done when `/agent` lists every seated `copilot-review-<lab>` and `copilot-review-vote-<lab>` agent and each file's `model:` line names a model on the current `/model` list.
 
-## The /fleet prompt
+## The /fleet prompts
 
-Send one `/fleet` prompt that runs every seated agent once, in parallel, with the same task. Fleet subagents default to a low-cost model when no model is named, so name the custom agent for each task rather than describing the work:
+`/fleet` is built to split a task into work items, run them in waves, check the results and keep going. Left to that, a review becomes many work items, a second wave, and fixes. So every prompt here pins the work items to exactly one per named agent, forbids any other work, and ends the fleet after one wave. Name the custom agent for each item: fleet subagents default to a low-cost model when no agent is named.
+
+A run sends at most four prompts: the sweep, one re-ask for seats whose sweep output failed the script, vote round 1 and vote round 2. Send none of them twice. A vote reply that misses the format is not re-asked; its votes count as `unsure`.
+
+### Sweep
 
 ```
-/fleet Run each of these custom agents once, in parallel, on the same task.
+/fleet Create exactly one work item per agent below and no other work items.
 Agents: copilot-review-openai, copilot-review-anthropic, copilot-review-google,
 copilot-review-xai, copilot-review-microsoft.
-Task: review the pull request in the run folder <absolute path to .copilot-review/<pr>>.
+Each item: a sweep of the pull request in the run folder
+<absolute path to .copilot-review/<pr>>.
 Lab, agent name and model for each: <lab>: <model>, one line per seat.
 Head SHA: <sha>.
-Give each agent only its own task. Do not share any agent's reply with another.
-Return each agent's final reply unchanged.
+Run one wave only. Do not verify, merge, fix or follow up on any result, and
+do not create, edit or delete any file. Give each agent only its own task and
+never share one agent's reply with another.
+Return each agent's final reply unchanged, then stop.
 ```
 
 `/tasks` shows progress. When a seat's reply comes back, save the JSON block verbatim to `seat-<lab>.json` in the run folder before you read any other seat's reply. Reading them one by one is fine; what matters is that no seat ever sees another's findings.
 
-## Re-review rounds
+A format re-ask uses the same prompt, lists only the seats that failed, and adds each one's problems from the script to its item.
 
-The re-review in [rereview-protocol.md](rereview-protocol.md) uses the same five agents with a different task: send a `/fleet` prompt per round that hands every seat the packet path and asks for the vote format in that file. The agent's own output section asks for findings, so say in the task that this round wants a vote, not a sweep, and that the vote format replaces the findings format.
+### Vote
+
+The re-review in [rereview-protocol.md](rereview-protocol.md) uses the voter agents, in one prompt per round that covers every cluster in it:
+
+```
+/fleet Create exactly one work item per agent below and no other work items.
+Agents: copilot-review-vote-<lab> for every seated lab.
+Each item: a vote, round <1 or 2>, on every cluster in the packet
+<absolute path to rereview/packet.md or packet-r2.md>.
+Run folder: <absolute path to .copilot-review/<pr>>.
+Run one wave only. Do not verify, merge, fix or follow up on any result, and
+do not create, edit or delete any file.
+Return each agent's final reply unchanged, then stop.
+```
+
+When the fleet runs anything beyond the listed items, such as a second wave, a fix or a file change, stop the run and discard that work's output. Run `python3 scripts/check_findings.py clean <run folder>`, show the user every change it lists, and change nothing back in their checkout without their word. Record it under `budget_hit` in `run.json`.
