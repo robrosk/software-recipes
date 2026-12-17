@@ -18,21 +18,31 @@ When a lab has no model on the list, that seat is **missing**: record it and run
 
 ## Write the agent files
 
-Two templates serve all five labs, so the briefs cannot drift apart: [../fleet/reviewer.agent.md](../fleet/reviewer.agent.md) for the sweep and [../fleet/voter.agent.md](../fleet/voter.agent.md) for the re-review vote. The voter has no findings format at all, so a vote round cannot turn into a sweep. For each seated lab, copy them to `~/.copilot/agents/copilot-review-<lab>.agent.md` and `~/.copilot/agents/copilot-review-vote-<lab>.agent.md` and replace in both:
+Two templates serve all five labs, so the briefs cannot drift apart: [../fleet/reviewer.agent.md](../fleet/reviewer.agent.md) for the sweep and [../fleet/voter.agent.md](../fleet/voter.agent.md) for the vote. The seat may read, search, run commands and add files, because it must prove each finding with a run. The voter may only read and search and has no findings format at all, so a vote cannot turn into a sweep. For each seated lab, copy them to `~/.copilot/agents/copilot-review-<lab>.agent.md` and `~/.copilot/agents/copilot-review-vote-<lab>.agent.md` and replace in both:
 
 - `<lab>` with the lab's short name: `openai`, `anthropic`, `google`, `xai` or `microsoft`.
 - `<Lab>` with the lab's display name.
 - the whole `model:` value with the model you picked for that lab; a lab's seat and voter use the same model.
 
-User-level agents in `~/.copilot/agents/` keep the files out of the repo under review, so use them first. Only when Copilot does not list them (check with `/agent`), write them to `.github/agents/` in the repo instead, add each file to `.git/info/exclude` so none is committed, and delete them in step 8. Record every path you wrote in `run.json`. Rewrite the files on every run: the best model per lab changes, and a stale `model:` line quietly seats an old model.
+User-level agents in `~/.copilot/agents/` keep the files out of the repo under review, so use them first. Only when Copilot does not list them (check with `/agent`), write them to `.github/agents/` in the repo instead, add each file to `.git/info/exclude` so none is committed, and delete them in step 7. Record every path you wrote in `run.json`. Rewrite the files on every run: the best model per lab changes, and a stale `model:` line quietly seats an old model.
 
-Done when `/agent` lists every seated `copilot-review-<lab>` and `copilot-review-vote-<lab>` agent and each file's `model:` line names a model on the current `/model` list.
+## One worktree per seat
+
+Each seat proves its findings in its own copy of the head, so no seat sees another's repro files and nothing runs in the user's checkout:
+
+```
+git worktree add --detach .copilot-review/<pr>/seat-<lab> <head sha>
+```
+
+`.copilot-review/` is in `.git/info/exclude`, so these never show in the checkout's status. The `seat` and `clean` checks read each worktree's status: a seat may add untracked files, never change a tracked one. Step 7 removes every seat worktree with `git worktree remove --force`.
+
+Done when `/agent` lists every seated `copilot-review-<lab>` and `copilot-review-vote-<lab>` agent, each file's `model:` line names a model on the current `/model` list, and every seat has its worktree at the head SHA.
 
 ## The /fleet prompts
 
 `/fleet` is built to split a task into work items, run them in waves, check the results and keep going. Left to that, a review becomes many work items, a second wave, and fixes. So every prompt here pins the work items to exactly one per named agent, forbids any other work, and ends the fleet after one wave. Name the custom agent for each item: fleet subagents default to a low-cost model when no agent is named.
 
-A run sends at most four prompts: the sweep, one re-ask for seats whose sweep output failed the script, vote round 1 and vote round 2. Send none of them twice. A vote reply that misses the format is not re-asked; its votes count as `unsure`.
+A run sends at most three prompts: the sweep, one re-ask for seats whose sweep output failed the script, and the vote. Send none of them twice. A vote reply that misses the format is not re-asked; its votes count as `unsure`.
 
 ### Sweep
 
@@ -40,13 +50,15 @@ A run sends at most four prompts: the sweep, one re-ask for seats whose sweep ou
 /fleet Create exactly one work item per agent below and no other work items.
 Agents: copilot-review-openai, copilot-review-anthropic, copilot-review-google,
 copilot-review-xai, copilot-review-microsoft.
-Each item: a sweep of the pull request in the run folder
-<absolute path to .copilot-review/<pr>>.
-Lab, agent name and model for each: <lab>: <model>, one line per seat.
+Each item: break the pull request in the run folder
+<absolute path to .copilot-review/<pr>>, working only in that agent's own
+worktree <run folder>/seat-<lab>.
+Lab, agent name, model and worktree for each, one line per seat.
 Head SHA: <sha>.
-Run one wave only. Do not verify, merge, fix or follow up on any result, and
-do not create, edit or delete any file. Give each agent only its own task and
-never share one agent's reply with another.
+Run one wave only. Do not verify, merge, fix or follow up on any result.
+No agent edits a tracked file; each adds files only under repro/ in its own
+worktree. Give each agent only its own task and never share one agent's
+reply with another.
 Return each agent's final reply unchanged, then stop.
 ```
 
@@ -56,13 +68,13 @@ A format re-ask uses the same prompt, lists only the seats that failed, and adds
 
 ### Vote
 
-The re-review in [rereview-protocol.md](rereview-protocol.md) uses the voter agents, in one prompt per round that covers every cluster in it:
+The vote in [rereview-protocol.md](rereview-protocol.md) uses the voter agents, in one prompt that covers every cluster in it:
 
 ```
 /fleet Create exactly one work item per agent below and no other work items.
 Agents: copilot-review-vote-<lab> for every seated lab.
-Each item: a vote, round <1 or 2>, on every cluster in the packet
-<absolute path to rereview/packet.md or packet-r2.md>.
+Each item: a vote, round 1, on every cluster in the packet
+<absolute path to rereview/packet.md>.
 Run folder: <absolute path to .copilot-review/<pr>>.
 Run one wave only. Do not verify, merge, fix or follow up on any result, and
 do not create, edit or delete any file.

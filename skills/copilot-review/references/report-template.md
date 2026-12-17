@@ -1,48 +1,48 @@
 # Lead report
 
-Read this in step 8. The lead writes one report per run, as markdown for people and JSON for tools, both in the run folder. Every cluster appears in exactly one section.
+Read this in step 7. One report per run, as markdown for people and JSON for tools, both in the run folder. Every cluster appears in exactly one of Confirmed, Preexisting, Dropped or Not pursued. Report each section as the verification left it: do not rerank across sections or soften a dropped finding into a confirmed one.
 
 ## Markdown
 
 ````
 # copilot-review: PR #<n>
 Head <sha> | Base <sha> | Run <date>
-Seats: <lab>: <model> | ... | <missing or failed seats, or "all five ran">
-Pursued <p> | Confirmed <c> | Confirmed/pursued <c/p> | Not pursued <n> | Budget hit: <what, or "none">
+Seats: <lab>: <model> | ... | <missing, failed or edited_code seats, or "all five ran">
+
+## Intent
+<intent.md, as checked against>
 
 ## Confirmed bugs (<count>)
 ### 1. <title> [<severity>]
-- Root cause: <file>:<first>-<last> (<symbol>): <the wrong assumption or decision>
+- Root cause: <file>:<first>-<last> (<symbol>): <the wrong decision>
 - Chain: <defect, then bad state, then failure>
-- Found by: <k> of <seated> (<labs>), <agreement | re-review, votes real/not/unsure>
-- Symptoms, each failing on head and passing on base with `<command>`:
-  1. <trigger>: expected <concrete outcome>, actual <concrete outcome>
-- Fix at the cause removes all <n> symptoms in a trial copy; trial diff, not applied:
+- Breaks: "<intent line>"
+- Found by: <k> of <seated> (<labs>)<, vote real/not/unsure when there was one>
+- Proof, failing on head and passing on base:
+  1. `<command>` printed `<output>`; the intent requires `<expected>`
+- Fix at the cause makes every command pass in a trial copy; trial diff, not applied:
   ```diff
-  <fix.diff>
-  ```
-- Repro test, kept in the run folder:
-  ```
-  <the repro test, as written>
+  <verify/<cluster>.diff>
   ```
 
 ## Preexisting (<count>)
-<same fields as Confirmed, with "fails on head and on base">
+<same fields as Confirmed, with "failing on head and on base">
 
-## Disputed (<count>)
-| Bug | Found by | Votes real/not/unsure | Repro and trial fix | Why unresolved |
+## Dropped (<count>)
+| Finding | Found by | Why: not_reproduced, not_intent, symptom_only or voted_not_real |
 
-## Rejected (<count>)
-| Finding | Found by | Reason (votes, or the repro passed on head) |
+Per seat: <lab> found <n>, <d> dropped (<reasons>); ...
 
 ## Not pursued (<count>)
-| Finding | Severity | Found by | Reason: cap, split or budget |
+| Finding | Severity | Found by | Reason: cap or budget |
 
 ## Not checked
-<files or paths a seat skipped, with why; seats that failed or were missing>
+<paths a seat skipped, with why; seats that failed, were missing or edited code>
+
+<one line: Confirmed <c> | Preexisting <p> | Dropped <d> | Not pursued <n> | Worst: <title, or "none">>
 ````
 
-Only Confirmed is a list to fix, and each entry is fixed at its root cause, not at its symptoms. Order it by severity, then by how many seats found them. Keep every other section to its short table or list, so nobody fixes a disputed or unpursued claim by default. The repro test and the trial diff live in the run folder and are shown here as text; the run never applies either to the repo, and whether to use them is the call of whoever owns the code. Write every value concretely: a reader should be able to run the repro command, see each actual outcome, and know the expected one, without reading the seats' replies.
+Only Confirmed is a list to fix, each at its root cause. Order it by severity, then by how many seats found it. Write every value concretely: a reader should be able to run each command, see its output and know the expected one without opening a seat's reply. The repro files and trial diffs stay in the run folder; the run never applies either to the repo.
 
 ## JSON
 
@@ -53,49 +53,46 @@ Only Confirmed is a list to fix, and each entry is fixed at its root cause, not 
   "pr": "42",
   "head_sha": "<full sha>",
   "base_sha": "<full sha>",
-  "run_date": "2026-12-14",
+  "run_date": "2026-12-17",
+  "intent": "A withdrawal never takes the balance below zero.",
   "seats": [{"lab": "openai", "agent": "copilot-review-openai", "model": "<as /model lists it>", "status": "ran"}],
   "confirmed": [],
   "preexisting": [],
-  "disputed": [],
-  "rejected": [],
+  "dropped": [],
   "not_pursued": [],
-  "summary": {"pursued": 0, "confirmed": 0, "not_pursued": 0},
+  "summary": {"confirmed": 0, "preexisting": 0, "dropped": 0, "not_pursued": 0},
   "budget_hit": [],
   "not_checked": ["src/gen/: generated code, skipped by every seat"]
 }
 ```
 
-Each entry in Confirmed, Preexisting, Disputed and Rejected is one pursued cluster:
+Each Confirmed or Preexisting entry is one cluster:
 
 ```json
 {
   "cluster": "C1",
-  "finding_ids": ["anthropic-1", "openai-2", "google-1"],
+  "finding_ids": ["anthropic-1", "openai-2"],
   "title": "Withdraw allows a negative balance on concurrent calls",
   "severity": "high",
   "category": "concurrency",
   "locations": [{"file": "src/ledger.py", "lines": [88, 94], "symbol": "Ledger.withdraw"}],
   "root_cause": "withdraw checks the balance and writes it as two steps without the account lock",
   "chain": "unlocked check then write; two calls both read balance 100; balance ends at -20",
-  "violated": "balance >= 0 after any withdrawal",
-  "symptoms": [{"trigger": "two withdraw(60) calls on a balance of 100 at the same time",
-                "expected": "one call succeeds, one raises InsufficientFunds; balance 40",
-                "actual": "both succeed; balance -20"}],
-  "fix_at_cause": "hold the account lock across the check and the write in Ledger.withdraw; removes symptom 1",
-  "found_by": ["copilot-review-anthropic", "copilot-review-google", "copilot-review-openai"],
+  "breaks_intent": "A withdrawal never takes the balance below zero.",
+  "symptoms": [{"command": "python -m pytest repro/test_withdraw_race.py -q",
+                "output": "AssertionError: assert -20 == 40", "expected": "1 passed; balance 40"}],
+  "fix_at_cause": "hold the account lock across the check and the write in Ledger.withdraw",
+  "found_by": ["copilot-review-anthropic", "copilot-review-openai"],
   "route": "agreement",
   "votes": null,
-  "repro": {"command": "...", "test_path": "...", "head": "fails", "base": "passes", "output": "...",
-            "trial_fix": {"diff": "repro/C1/fix.diff", "result": "clears_all"}},
-  "reason": ""
+  "verify": {"head": "fails", "base": "passes", "trial_fix": "clears_all", "trial_diff": "verify/C1.diff"}
 }
 ```
 
-- `route` is `agreement` (found by a majority of seats) or `rereview`; a re-reviewed cluster carries its entry from `votes.json` as `votes`.
-- `locations[0]` is the root cause. `reason` is required in Disputed and Rejected. A cluster rejected by votes has no `repro`. A confirmed bug's `trial_fix.result` is `clears_all`.
-- `seats[].status` is `ran`, `failed` or `missing`.
-- A Not pursued entry is short: `cluster`, `title`, `severity`, `found_by` and `reason` (`cap`, `split` or `budget`), plus `votes` for a split.
-- `summary` counts the clusters in each part: pursued is the four sections together, at most 8. `budget_hit` lists each limit that cut the run short, as `run.json` recorded it.
+- `route` is `agreement` (found by at least half the seats that ran) or `vote`; a voted cluster carries its `votes.json` entry as `votes`, whose verdict is never `not_real`.
+- `locations[0]` is the root cause. A confirmed bug has `head` fails, `base` passes and `trial_fix` clears_all; a preexisting one has `head` and `base` both fails.
+- A Dropped entry is `cluster`, `title`, `found_by` and `reason`. A Not pursued entry is `cluster`, `title`, `severity`, `found_by` and `reason` (`cap` or `budget`).
+- `seats[].status` is `ran`, `failed`, `missing` or `edited_code`.
+- At most 8 clusters are in Confirmed, Preexisting and Dropped together.
 
 Done when `python3 scripts/check_findings.py report report.json --clusters clusters.json` prints OK.
