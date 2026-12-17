@@ -1,53 +1,61 @@
 ---
 name: copilot-review
-description: Copilot CLI only. Review a pull request with a fleet of the best available model from each of five labs, each sweeping for bugs blind; findings most seats agree on go straight to a repro, the rest get a blind re-review by the whole fleet, and every bug is confirmed by a repro with concrete expected and actual output for whoever fixes it.
+description: Copilot CLI only. The best available model from each of five labs tries to break a pull request, each in its own worktree, and keeps only findings it proved with a run; the lead reruns every proof, merges findings that share a root cause, and keeps a cluster only when its failure breaks the PR's intent and a trial fix at the cause clears it. Reports only, never edits the repo; fixed caps on findings, prompts and time keep every run bounded.
 disable-model-invocation: true
 license: MIT
 metadata:
   display-name: Copilot Review
-  short-description: Five-lab blind sweep, re-review, repro-confirmed bugs
+  short-description: Five labs try to break a PR; only proven bugs survive
 ---
 
 # Copilot review
 
-Find the bugs in one pull request and prove each one. Five reviewers, each the best available model from a different lab (OpenAI, Anthropic, Google, xAI and Microsoft), sweep the PR alone. Their findings are matched into clusters. A cluster most seats found goes straight to a repro; one only one or two seats found gets a blind re-review by the whole fleet first. A bug counts as confirmed only when a repro fails on the PR head for the claimed reason, and the report gives the implementer the command, the expected outcome and the actual one.
+Five adversaries, each the best available model from a different lab (OpenAI, Anthropic, Google, xAI and Microsoft), try to break one pull request. A finding survives only when a run proves it: an exact command, the output it printed, and the output the PR's intent requires. The lead reruns every proof, traces each failure to its root cause, and reports. Fixing is left to whoever owns the code.
 
-Agreement routes; the repro decides. Models from different labs still share many blind spots, so votes never confirm a bug on their own. Read [references/evidence.md](references/evidence.md) when the user asks why, or wants to change a threshold.
+A run decides whether the code fails; the intent decides whether the failure is a bug. How many seats found a cluster only sets the order the lead verifies it in. Read [references/evidence.md](references/evidence.md) when the user asks why, or wants to change a limit.
 
-This skill reports bugs. It never edits the PR, pushes to its branch, or approves or merges it.
+## Hard rules
+
+- **Report only, checked.** A seat writes only new, untracked files inside its own worktree. The lead writes only inside the run folder, apart from the agent files in step 2. Nobody edits a tracked file, fixes a bug, patches a symptom, commits, pushes, or approves or merges the PR. Every step from 2 on ends with `python3 scripts/check_findings.py clean .copilot-review/<pr>`; when it prints anything but OK, stop the run, show the user every change it lists, and change nothing back without their word.
+- **One pass.** Steps run once, in order. The run never re-runs itself after a change or feeds its findings to an agent that implements them. A new run is the user's call.
+- **Fixed budget.** Write these into `run.json` in step 1 and check them before every model call:
+
+| Limit | Value |
+| --- | --- |
+| Findings per seat | 5, each proven by a run |
+| Clusters pursued | 8; the rest are Not pursued |
+| `/fleet` prompts | 2: the sweep and one re-ask for seats whose output failed the check |
+| Lead verification | 15 minutes per cluster, 60 in all |
+
+When a limit is reached, stop that stage, list what is left as Not pursued with the reason `budget`, record it under `budget_hit` in `run.json`, and go on to the report. Never raise a limit inside a run.
 
 ## Before you start
 
-This skill needs GitHub Copilot CLI: custom agents with their own `model:` and `/fleet` to run them in parallel. In any other harness, stop and tell the user it is Copilot-only; for one yes or no call across models there, Call the Skill tool with "panel-verdict". To hunt for bugs in a running app instead of a PR, the user can run `/break-it`.
+This skill needs GitHub Copilot CLI: custom agents with their own `model:`, and `/fleet` to run them in parallel. In any other harness, stop and tell the user it is Copilot-only; for one yes or no call across models there, Call the Skill tool with "panel-verdict". To hunt for bugs in a running app instead of a PR, the user can run `/break-it`.
 
 Keep the run in `.copilot-review/<pr>/` at the repo root, and add `.copilot-review/` to `.git/info/exclude` so nothing there is committed.
 
 ## Steps
 
-1. **Pin the PR.** Get the PR number, its full head SHA, and the base: the merge base of the head and the target branch. Add two worktrees, `git worktree add .copilot-review/<pr>/head <head>` and `git worktree add .copilot-review/<pr>/base <base>`. Write `diff.patch` (`git diff <base> <head>`) and `pr.md` (title, description, both SHAs, linked issues). Done when both worktrees are at their SHAs and `pr.md` and `diff.patch` exist.
-2. **Seat the fleet.** Pick the best available model from each lab on the live `/model` list and write one custom agent per lab from the template, as [references/fleet-setup.md](references/fleet-setup.md) says. A lab with no model on the list is a missing seat; stop and tell the user when fewer than three seats remain. Done when `/agent` lists every seated `copilot-review-<lab>` agent, each file's `model:` names a model on the current list, no two seats share a lab, and `run.json` records each lab's model or that it is missing.
-3. **Sweep blind.** Run every seat once in parallel with the `/fleet` prompt in [references/fleet-setup.md](references/fleet-setup.md). Save each seat's reply as `seat-<lab>.json` and run `python3 scripts/check_findings.py seat seat-<lab>.json` on it. Re-run a seat whose output fails once, with the script's problems in its task; a second failure marks the seat failed. The shape is in [references/finding-schema.md](references/finding-schema.md). Done when every seat has a file that prints OK or is marked failed in `run.json`, and `git status` in `head/` shows no changes.
-4. **Match.** Merge findings that share a root cause into clusters with the two passes in [references/matching-rules.md](references/matching-rules.md), and save `clusters.json`. Done when `python3 scripts/check_findings.py clusters clusters.json seat-*.json` prints OK, which means every finding is in exactly one cluster and each seat counts once per cluster.
-5. **Route by agreement.** A cluster found by more than half the seats that ran (3 or more of 5) goes to the repro queue with route `agreement`. Every other cluster goes to re-review. Nothing is dropped here. Done when every cluster is in exactly one of the two queues.
-6. **Re-review blind.** Put each re-review cluster to the whole fleet as [references/rereview-protocol.md](references/rereview-protocol.md) says: a frozen packet with no finder named, one blind vote, the finders' votes recorded but not counted, and one more anonymized, shuffled round only on a split. Real and split go to the repro queue with route `rereview`; not real goes to Rejected with its votes. Done when every re-review cluster has a `votes.json` whose verdict follows the protocol's tally.
-7. **Reproduce on head and base.** For each queued cluster, write the smallest repro that drives its trigger and prints expected and actual, run it in `head/` and then in `base/`, and set its status from the table in [references/repro.md](references/repro.md): confirmed, preexisting, disputed or rejected. Ask the user before the first repro when the PR comes from a fork or an author they have not vouched for. Done when every queued cluster has a `repro.json` and a status, and no cluster is confirmed without a head failure that shows its claimed actual outcome.
-8. **Report.** Write `report.md` and `report.json` from [references/report-template.md](references/report-template.md), with every cluster in exactly one section, then remove both worktrees with `git worktree remove`. Show the user the report. Post it on the PR as a comment only when the user asked for that or their standing instructions say to. Done when `python3 scripts/check_findings.py report report.json --clusters clusters.json` prints OK and the user has the report.
+1. **Pin the PR and its intent.** Save `git status --porcelain` as `status-before.txt` in the run folder. Resolve the head SHA and the base, the merge base with the target branch, and stop now if either fails to resolve or the diff is empty. Write `diff.patch`, `pr.md` (title, description, both SHAs, linked issues, commit list) and `run.json` with the budget. Write `intent.md`: in your own words, what the PR should do, from its description, linked issues and commits, as short lines a run can be checked against. Ask the user when the intent is unclear, and before step 3 when the PR comes from a fork or an author they have not vouched for, since seats run its code. Done when the four files and `intent.md` exist and the user has answered any question.
+2. **Seat the fleet.** Pick the best available model per lab on the live `/model` list, write a seat agent per lab, and add one worktree per seat at the head SHA, as [references/fleet-setup.md](references/fleet-setup.md) says. A lab with no model on the list is a missing seat; stop when fewer than three remain. Done when `/agent` lists every seated agent, each `model:` names a model on the current list, and every seat has `seat-<lab>/` at the head SHA.
+3. **Break it, once.** Send the sweep prompt from [references/fleet-setup.md](references/fleet-setup.md). Each seat gets the diff, `intent.md` and its worktree, and returns at most 5 findings, each a root cause with the commands that prove it. Save each reply as `seat-<lab>.json` and run `python3 scripts/check_findings.py seat seat-<lab>.json --diff diff.patch --worktree seat-<lab>`. Put every seat whose output fails the format into one re-ask. A seat that changed a tracked file is marked `edited_code` and its findings are dropped. The shape is in [references/finding-schema.md](references/finding-schema.md). Done when every seat's file prints OK or the seat is marked failed or edited_code in `run.json`.
+4. **Merge and cap.** Merge findings that share a root cause into clusters, rank them by how many seats found them and then by severity, and pursue the first 8, as [references/verify.md](references/verify.md) says. Done when `python3 scripts/check_findings.py clusters clusters.json seat-*.json` prints OK and at most 8 are pursued.
+5. **Verify each proof yourself.** For each pursued cluster, rerun its commands in a scratch worktree at head, then at base, then at head with `fix_at_cause` applied, and remove the copy, as [references/verify.md](references/verify.md) says. Keep a cluster when the output shows the failure and the failure breaks a line of `intent.md`; drop the rest with a reason. Done when every pursued cluster has `verify/<cluster>.json` and no scratch worktree is left.
+6. **Report and clean up.** Remove every seat worktree and delete any agent file step 2 wrote inside the repo. Write `report.md` and `report.json` from [references/report-template.md](references/report-template.md). Show the user the report; post it on the PR only when they asked for that or their standing instructions say to. Done when `python3 scripts/check_findings.py report report.json --clusters clusters.json` and `python3 scripts/check_findings.py clean .copilot-review/<pr> --final` both print OK, and the user has the report.
 
 ## Checklist
 
-Copy this into the run and tick it as you go:
-
 ```
-- [ ] 1 PR pinned: head and base worktrees, pr.md, diff.patch
-- [ ] 2 Fleet seated: one agent per lab, models from /model, run.json
-- [ ] 3 Sweep: every seat-<lab>.json OK or seat marked failed; head/ clean
-- [ ] 4 clusters.json OK
-- [ ] 5 Every cluster routed: repro queue or re-review
-- [ ] 6 Every re-review cluster has votes.json
-- [ ] 7 Every queued cluster has repro.json and a status
-- [ ] 8 report.json OK; worktrees removed; report shown
+- [ ] 1 status-before.txt, pr.md, diff.patch, run.json, intent.md; questions answered
+- [ ] 2 seat agent per lab; one worktree per seat at head
+- [ ] 3 every seat-<lab>.json OK with --diff and --worktree, or seat marked failed or edited_code
+- [ ] 4 clusters.json OK; at most 8 pursued
+- [ ] 5 verify/<cluster>.json for each pursued cluster; scratch worktrees removed
+- [ ] 6 report.json OK; clean --final OK; report shown
+- [ ] budget held: at most 2 /fleet prompts, 60 verification minutes
 ```
 
 ## Output
 
-The lead report from step 8, in the shape [references/report-template.md](references/report-template.md) gives. Its first section lists each confirmed bug with where it is, how many seats found it, the trigger, the repro command, the expected outcome, the actual outcome and a fix hint.
+The report from step 6: the intent; Confirmed bugs, each with its root cause, the chain to failure, the seats that found it, every command with its output and the output the intent requires, and the trial diff at the cause shown as text, never applied; Preexisting; Dropped, with a count per seat and why; Not pursued; and a one-line summary with the count per section and the worst confirmed bug.
