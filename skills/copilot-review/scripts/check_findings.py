@@ -4,15 +4,13 @@ One check per hand-off in the run:
 
     python3 scripts/check_findings.py seat seat-openai.json --diff diff.patch --worktree seat-openai
     python3 scripts/check_findings.py clusters clusters.json seat-*.json
-    python3 scripts/check_findings.py vote vote-openai.json
-    python3 scripts/check_findings.py votes votes.json --clusters clusters.json
     python3 scripts/check_findings.py report report.json --clusters clusters.json
     python3 scripts/check_findings.py clean .copilot-review/<pr> [--final]
 
 Prints one line per problem and exits 1 when there is any, so a step can
 loop "fix, re-run, proceed only when it prints OK". The shapes are
-documented in references/finding-schema.md, references/verify.md,
-references/rereview-protocol.md and references/report-template.md; this file
+documented in references/finding-schema.md, references/verify.md and
+references/report-template.md; this file
 is the one place they and the run's hard limits are enforced, so change them
 together.
 """
@@ -36,9 +34,8 @@ SEVERITIES = ("blocker", "high", "medium", "low")
 RUN_RESULTS = ("fails", "passes", "error")
 TRIAL_FIX_RESULTS = ("clears_all", "some_remain", "breaks_tests", "not_run")
 SEAT_STATUSES = ("ran", "failed", "missing", "edited_code")
-VOTES = ("real", "not_real", "unsure")
 SECTIONS = ("confirmed", "preexisting")
-DROP_REASONS = ("not_reproduced", "not_intent", "symptom_only", "voted_not_real")
+DROP_REASONS = ("not_reproduced", "not_intent", "symptom_only")
 NOT_PURSUED_REASONS = ("cap", "budget")
 
 # The run's hard limits (SKILL.md, Hard rules). Change them there too.
@@ -233,84 +230,6 @@ def check_clusters(doc: object, seats: list[dict], where: str = "clusters") -> P
         yield f"{where}: finding '{fid}' is in no cluster"
 
 
-# ---- the vote -------------------------------------------------------------
-
-def _lab(agent: object) -> str:
-    return agent.rsplit("-", 1)[-1] if isinstance(agent, str) else ""
-
-
-def _vote_list(votes: object, where: str, key: str) -> Problems:
-    if not (isinstance(votes, list) and votes):
-        yield f"{where}: 'votes' must be a non-empty list"
-        return
-    for n, vote in enumerate(votes):
-        here = f"{where}.votes[{n}]"
-        if not isinstance(vote, dict):
-            yield f"{here}: must be an object"
-            continue
-        extra = sorted(set(vote) - {key, "vote", "reason"})
-        if extra:
-            yield f"{here}: unexpected keys {extra}"
-        yield from _enum(vote, "vote", VOTES, here)
-        yield from _text(vote, "reason", here)
-        yield from _text(vote, key, here)
-
-
-def check_vote_reply(reply: object, where: str = "vote") -> Problems:
-    """One voter's reply: exactly agent, round and votes; never a finding."""
-    if not isinstance(reply, dict):
-        yield f"{where}: must be a JSON object"
-        return
-    extra = sorted(set(reply) - {"agent", "round", "votes"})
-    if extra:
-        yield f"{where}: unexpected keys {extra}; a vote reply has only agent, round and votes"
-    yield from _text(reply, "agent", where)
-    if reply.get("round") != 1:
-        yield f"{where}: 'round' must be 1; there is one vote round"
-    yield from _vote_list(reply.get("votes"), where, "cluster")
-
-
-def tally(votes: list, finders: list) -> tuple[dict, str]:
-    """Counts and verdict, leaving out the finders' labs."""
-    finder_labs = {_lab(f) for f in finders}
-    counted = [v.get("vote") for v in votes
-               if isinstance(v, dict) and _lab(v.get("agent")) not in finder_labs]
-    counts = {k: counted.count(k) for k in VOTES}
-    half = len(counted) / 2
-    verdict = "real" if counts["real"] > half else "not_real" if counts["not_real"] > half else "split"
-    return counts, verdict
-
-
-def check_votes(doc: object, clusters: dict | None, where: str = "votes") -> Problems:
-    """votes.json: one batched round, finders not counted, verdict follows the tally."""
-    if not (isinstance(doc, dict) and isinstance(doc.get("clusters"), list)):
-        yield f"{where}: must be an object with a 'clusters' list"
-        return
-    yield from _text(doc, "packet_sha256", where)
-    known = {c.get("id") for c in (clusters or {}).get("clusters", []) if isinstance(c, dict)}
-    for n, entry in enumerate(doc["clusters"]):
-        here = f"{where}.clusters[{n}]"
-        if not isinstance(entry, dict):
-            yield f"{here}: must be an object"
-            continue
-        if "findings" in entry or "rounds" in entry:
-            yield f"{here}: a vote entry has one round and never carries findings"
-        if clusters is not None and entry.get("cluster") not in known:
-            yield f"{here}: cluster '{entry.get('cluster')}' is not in clusters.json"
-        yield from _enum(entry, "severity", SEVERITIES, here)
-        finders = entry.get("finders")
-        if not (isinstance(finders, list) and finders):
-            yield f"{here}: 'finders' must be a non-empty list"
-            finders = []
-        votes = entry.get("votes")
-        yield from _vote_list(votes, here, "agent")
-        counts, verdict = tally(votes if isinstance(votes, list) else [], finders)
-        if any(entry.get(k) != counts[k] for k in VOTES):
-            yield f"{here}: counts must leave out the finders' votes: {counts}"
-        if entry.get("verdict") != verdict:
-            yield f"{here}: 'verdict' must be '{verdict}' from the tally"
-
-
 # ---- lead report ----------------------------------------------------------
 
 def _verify(bug: dict, section: str, where: str) -> Problems:
@@ -337,7 +256,6 @@ def check_bug(bug: object, section: str, where: str) -> Problems:
         yield from _text(bug, key, where)
     yield from _enum(bug, "severity", SEVERITIES, where)
     yield from _enum(bug, "category", CATEGORIES, where)
-    yield from _enum(bug, "route", ("agreement", "vote"), where)
     yield from _symptoms(bug, where)
     locations = bug.get("locations")
     if not (isinstance(locations, list) and locations):
@@ -347,12 +265,6 @@ def check_bug(bug: object, section: str, where: str) -> Problems:
             yield from _location(loc, f"{where}.locations[{n}]")
     if not (isinstance(bug.get("found_by"), list) and bug["found_by"]):
         yield f"{where}: 'found_by' must be a non-empty list"
-    if bug.get("route") == "vote":
-        votes = bug.get("votes")
-        if not isinstance(votes, dict):
-            yield f"{where}: a voted bug must carry its 'votes'"
-        elif votes.get("verdict") == "not_real":
-            yield f"{where}: a bug voted not_real is dropped, not reported"
     yield from _verify(bug, section, where)
 
 
@@ -465,14 +377,10 @@ def main(argv: list[str] | None = None) -> int:
     seat.add_argument("file")
     seat.add_argument("--diff", help="diff.patch; every finding must sit in a file it changes")
     seat.add_argument("--worktree", help="the seat's worktree; it may only add untracked files")
-    sub.add_parser("vote").add_argument("file")
     clean = sub.add_parser("clean")
     clean.add_argument("run", help="the run folder, .copilot-review/<pr>")
     clean.add_argument("--repo", default=".", help="the checkout under review (default: .)")
     clean.add_argument("--final", action="store_true", help="after the report: no seat worktree may be left")
-    votes = sub.add_parser("votes")
-    votes.add_argument("file")
-    votes.add_argument("--clusters")
     clusters = sub.add_parser("clusters")
     clusters.add_argument("file")
     clusters.add_argument("seats", nargs="+")
@@ -485,10 +393,7 @@ def main(argv: list[str] | None = None) -> int:
         modes: dict[str, Callable[[], Iterable[str]]] = {
             "seat": lambda: check_seat(_load(args.file), args.file, _diff_files(args.diff),
                                        Path(args.worktree) if args.worktree else None),
-            "vote": lambda: check_vote_reply(_load(args.file), args.file),
             "clean": lambda: check_clean(Path(args.run), Path(args.repo), args.final),
-            "votes": lambda: check_votes(
-                _load(args.file), _load(args.clusters) if args.clusters else None, args.file),
             "clusters": lambda: check_clusters(_load(args.file), [_load(s) for s in args.seats], args.file),
             "report": lambda: check_report(
                 _load(args.file), _load(args.clusters) if args.clusters else None, args.file),

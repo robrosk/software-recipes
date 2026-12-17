@@ -1,6 +1,6 @@
 """Tests for skills/copilot-review/scripts/check_findings.py.
 
-The seat and voter briefs' example outputs must pass the checker, so the
+The seat brief's example output must pass the checker, so the
 briefs and the enforced shapes cannot drift apart.
 """
 
@@ -30,10 +30,6 @@ def brief_example() -> dict:
     return _example("reviewer.agent.md")
 
 
-def voter_example() -> dict:
-    return _example("voter.agent.md")
-
-
 def bug(seat: dict, head: str = "fails", base: str = "passes", trial: str = "clears_all") -> dict:
     finding = seat["findings"][0]
     return {
@@ -42,7 +38,7 @@ def bug(seat: dict, head: str = "fails", base: str = "passes", trial: str = "cle
         "locations": [finding["location"]], "root_cause": finding["root_cause"],
         "chain": finding["chain"], "breaks_intent": finding["breaks_intent"],
         "symptoms": finding["symptoms"], "fix_at_cause": finding["fix_at_cause"],
-        "found_by": [finding["agent"]], "route": "agreement", "votes": None,
+        "found_by": [finding["agent"]],
         "verify": {"head": head, "base": base, "trial_fix": trial, "trial_diff": "verify/C1.diff"},
     }
 
@@ -155,35 +151,6 @@ class ClusterTests(unittest.TestCase):
         self.assertTrue(any("at most 8" in p for p in check.check_clusters(doc, [nine])))
 
 
-class VoteTests(unittest.TestCase):
-    def test_voter_example_passes(self):
-        self.assertEqual(list(check.check_vote_reply(voter_example())), [])
-
-    def test_a_vote_reply_carries_no_findings_and_one_round(self):
-        reply = voter_example()
-        reply["findings"] = []
-        reply["round"] = 2
-        problems = list(check.check_vote_reply(reply))
-        self.assertTrue(any("unexpected keys" in p for p in problems))
-        self.assertTrue(any("one vote round" in p for p in problems))
-
-    def test_tally_leaves_out_the_finders(self):
-        votes = [
-            {"agent": "copilot-review-vote-google", "vote": "real", "reason": "x"},
-            {"agent": "copilot-review-vote-openai", "vote": "not_real", "reason": "x"},
-            {"agent": "copilot-review-vote-xai", "vote": "not_real", "reason": "x"},
-            {"agent": "copilot-review-vote-anthropic", "vote": "real", "reason": "x"},
-        ]
-        counts, verdict = check.tally(votes, ["copilot-review-google"])
-        self.assertEqual((counts["real"], counts["not_real"], verdict), (1, 2, "not_real"))
-        entry = {"cluster": "C1", "severity": "high", "finders": ["copilot-review-google"], "votes": votes,
-                 "real": 1, "not_real": 2, "unsure": 0, "verdict": "not_real"}
-        doc = {"packet_sha256": "abc", "clusters": [entry]}
-        self.assertEqual(list(check.check_votes(doc, None)), [])
-        entry["verdict"] = "real"
-        self.assertTrue(any("'verdict'" in p for p in check.check_votes(doc, None)))
-
-
 class ReportTests(unittest.TestCase):
     def test_confirmed_needs_head_fails_base_passes_and_a_fix_at_the_cause(self):
         seat = brief_example()
@@ -191,10 +158,11 @@ class ReportTests(unittest.TestCase):
         self.assertTrue(any("trial fix" in p for p in check.check_report(report(seat, [bug(seat, trial="some_remain")]), None)))
         self.assertTrue(any("base=passes" in p for p in check.check_report(report(seat, [bug(seat, base="fails")]), None)))
 
-    def test_a_voted_bug_carries_votes_that_are_not_not_real(self):
+    def test_there_is_no_vote_to_drop_by(self):
         seat = brief_example()
-        voted = dict(bug(seat), route="vote", votes={"verdict": "not_real"})
-        self.assertTrue(any("dropped" in p for p in check.check_report(report(seat, [voted]), None)))
+        doc = report(seat, [], dropped=[{"cluster": "C2", "title": "x", "found_by": ["copilot-review-xai"],
+                                          "reason": "voted_not_real"}])
+        self.assertTrue(any("'reason'" in p for p in check.check_report(doc, None)))
 
     def test_dropped_needs_a_known_reason_and_summary_counts(self):
         seat = brief_example()

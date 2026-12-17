@@ -1,6 +1,6 @@
 # Lead report
 
-Read this in step 7. One report per run, as markdown for people and JSON for tools, both in the run folder. Every cluster appears in exactly one of Confirmed, Preexisting, Dropped or Not pursued. Report each section as the verification left it: do not rerank across sections or soften a dropped finding into a confirmed one.
+Read this in step 6. One report per run, as markdown for people and JSON for tools, both in the run folder. Every cluster appears in exactly one of Confirmed, Preexisting, Dropped or Not pursued. Report each section as the verification left it: do not rerank across sections or soften a dropped finding into a confirmed one.
 
 ## Markdown
 
@@ -17,7 +17,7 @@ Seats: <lab>: <model> | ... | <missing, failed or edited_code seats, or "all fiv
 - Root cause: <file>:<first>-<last> (<symbol>): <the wrong decision>
 - Chain: <defect, then bad state, then failure>
 - Breaks: "<intent line>"
-- Found by: <k> of <seated> (<labs>)<, vote real/not/unsure when there was one>
+- Found by: <k> of <seated> (<labs>)
 - Proof, failing on head and passing on base:
   1. `<command>` printed `<output>`; the intent requires `<expected>`
 - Fix at the cause makes every command pass in a trial copy; trial diff, not applied:
@@ -29,7 +29,7 @@ Seats: <lab>: <model> | ... | <missing, failed or edited_code seats, or "all fiv
 <same fields as Confirmed, with "failing on head and on base">
 
 ## Dropped (<count>)
-| Finding | Found by | Why: not_reproduced, not_intent, symptom_only or voted_not_real |
+| Finding | Found by | Why: not_reproduced, not_intent or symptom_only |
 
 Per seat: <lab> found <n>, <d> dropped (<reasons>); ...
 
@@ -83,13 +83,10 @@ Each Confirmed or Preexisting entry is one cluster:
                 "output": "AssertionError: assert -20 == 40", "expected": "1 passed; balance 40"}],
   "fix_at_cause": "hold the account lock across the check and the write in Ledger.withdraw",
   "found_by": ["copilot-review-anthropic", "copilot-review-openai"],
-  "route": "agreement",
-  "votes": null,
   "verify": {"head": "fails", "base": "passes", "trial_fix": "clears_all", "trial_diff": "verify/C1.diff"}
 }
 ```
 
-- `route` is `agreement` (found by at least half the seats that ran) or `vote`; a voted cluster carries its `votes.json` entry as `votes`, whose verdict is never `not_real`.
 - `locations[0]` is the root cause. A confirmed bug has `head` fails, `base` passes and `trial_fix` clears_all; a preexisting one has `head` and `base` both fails.
 - A Dropped entry is `cluster`, `title`, `found_by` and `reason`. A Not pursued entry is `cluster`, `title`, `severity`, `found_by` and `reason` (`cap` or `budget`).
 - `seats[].status` is `ran`, `failed`, `missing` or `edited_code`.
